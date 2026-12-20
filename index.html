@@ -76,7 +76,7 @@ h1 .glow{background-image:radial-gradient(80.17% 109.2% at 44.373% 35.1526%,rgb(
 .more:hover{opacity:.9}
 .empty{text-align:center;color:var(--mut);padding:76px 0}
 /* 详情 */
-dialog{border:0;padding:0;background:transparent;max-width:min(1120px,94vw);width:100%}
+dialog{border:0;padding:0;background:transparent;color:#f5f5f5;max-width:min(1120px,94vw);width:100%}
 dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(5px)}
 .sheet{background:#171717;border:1px solid var(--line);border-radius:22px;overflow:hidden;max-height:92vh;display:grid;grid-template-columns:1fr;animation:pop .3s cubic-bezier(.2,.7,.2,1) both;position:relative}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
@@ -87,7 +87,7 @@ dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(5px)}
  .sheet .media{aspect-ratio:auto;height:100%;min-height:420px}
  .sheet .body{max-height:92vh}
 }
-.body h2{font-size:23px;line-height:1.35;letter-spacing:-.01em}
+.body h2{color:#f5f5f5;font-size:23px;line-height:1.35;letter-spacing:-.01em}
 .body .sub2{color:var(--mut);font-size:13.5px;margin:8px 0 18px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .btn{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-size:14.5px;display:inline-flex;align-items:center;transition:border-color .25s,opacity .25s}
@@ -192,7 +192,7 @@ function cardHTML(i,idx){
  return `<article class="card" data-id="${esc(i.id)}" style="animation-delay:${Math.min(idx%PAGE,10)*40}ms" tabindex="0">
   <div class="media"><span class="badge">${GL[i.grp]}</span>
   ${i.original?`<button class="dl" data-dl="${esc(i.original)}" data-name="${esc(i.title)}">下载原视频</button>`:''}
-  ${i.cover?`<img src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy" decoding="async">`:''}
+  ${i.cover?`<img referrerpolicy="no-referrer" src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy" decoding="async">`:''}
   ${i.preview&&autoPlay?`<video data-src="${esc(i.preview)}" poster="${esc(i.cover)}" muted loop playsinline preload="none"></video>`:''}
   </div><div class="meta"><h3>${esc(i.title)}</h3>
   <p><span>${esc(i.cat)}</span>${i.likes?`<span style="margin-left:auto">♥ ${i.likes}</span>`:''}${i.hasPrompt&&i.grp!=='backgrounds'?'<span>带提示词</span>':''}</p>
@@ -228,20 +228,30 @@ function shardOf(id){
  return h%8;
 }
 const shardCache=new Map();
-function loadPrompt(id){
+async function fetchShard(n){
+ if(shardCache.has(n))return shardCache.get(n);
+ let err;
+ for(let k=0;k<3;k++){
+  try{const r=await fetch('prompts-'+n+'.json');if(!r.ok)throw new Error(r.status);
+   const j=await r.json();shardCache.set(n,j);return j}
+  catch(e){err=e;await new Promise(r=>setTimeout(r,600*(k+1)))}
+ }
+ throw err;
+}
+async function loadPrompt(id){
  const n=shardOf(id);
- if(!shardCache.has(n))
-   shardCache.set(n,fetch('prompts-'+n+'.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
-     .catch(e=>{shardCache.delete(n);throw e}));
- return shardCache.get(n).then(p=>p[id]??null);
+ try{const p=await fetchShard(n);if(p[id])return p[id]}catch(e){}
+ for(let m=0;m<8;m++){if(m===n)continue;
+  try{const p=await fetchShard(m);if(p[id])return p[id]}catch(e){}}
+ return null;
 }
 async function openDetail(i){
  if(!i)return;
  const isBg=i.grp==='backgrounds';
  $('sheet').innerHTML=`
   <div class="media"><button class="x" id="x" aria-label="关闭">✕</button>
-  ${i.preview?`<video id="dv" src="${esc(i.preview)}" poster="${esc(i.cover)}" controls playsinline preload="none"></video>`
-             :i.cover?`<img src="${esc(i.cover)}" alt="${esc(i.title)}">`:''}</div>
+  ${i.cover?`<img referrerpolicy="no-referrer" src="${esc(i.cover)}" alt="${esc(i.title)}" referrerpolicy="no-referrer">`:''}
+  ${i.preview?`<video id="dv" src="${esc(i.preview)}" poster="${esc(i.cover)}" controls autoplay muted loop playsinline preload="metadata"></video>`:''}</div>
   <div class="body"><h2>${esc(i.title)}</h2>
   <p class="sub2">${GL[i.grp]} · ${esc(i.cat)}${i.likes?` · ♥ ${i.likes}`:''}</p>
   <div class="actions" id="acts"></div><div id="pbody"></div></div>`;
