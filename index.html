@@ -88,7 +88,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0d0d0f;border:1px sol
 pre .seg{content-visibility:auto;contain-intrinsic-size:auto 600px}
 .note{color:var(--mut);font-size:14px}
 .x{position:absolute;top:12px;right:12px;z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:18px}
-.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#fafaf9;color:#0f0f0f;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#fafaf9;color:#0f0f0f;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:2147483647}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 footer{text-align:center;color:#525252;font-size:13px;padding:28px 16px 44px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -283,7 +283,7 @@ async function openDetail(i){
   if(i.original){
    acts.innerHTML=`<button class="btn pri" id="bDl">下载原视频</button><button class="btn" id="bCp">复制原视频链接</button>`;
    $('bDl').onclick=()=>download(i.original,i.title);
-   $('bCp').onclick=()=>copy(i.original);
+   $('bCp').onclick=e=>copy(i.original,e.currentTarget);
    pbody.innerHTML='<p class="note">预览为 720p 小版保证流畅；下载的是原始 mp4，一字节未改。</p>';
   }else pbody.innerHTML='<p class="note">这条背景暂无视频文件，仅有封面。</p>';
  }else if(i.hasPrompt){
@@ -296,16 +296,20 @@ async function openDetail(i){
    const segs=[];for(let k=0;k<txt.length;k+=4000)segs.push(txt.slice(k,k+4000));
    pbody.innerHTML=`<pre>${segs.map(s=>`<span class="seg">${esc(s)}</span>`).join('')}</pre>`;
    const b=$('bCp');b.disabled=false;b.textContent='一键复制提示词';
-   b.onclick=()=>copy(txt);
+   b.onclick=()=>copy(txt,b);
   }else{acts.innerHTML='';pbody.innerHTML='<p class="note">提示词加载失败，请检查网络后重试。</p>'}
  }else pbody.innerHTML='<p class="note">这条暂未收录提示词正文。</p>';
 }
-async function copy(t){
- try{await navigator.clipboard.writeText(t);toast('已复制到剪贴板')}
+async function copy(t,btn){
+ let ok=false;
+ try{await navigator.clipboard.writeText(t);ok=true}
  catch{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
-  document.execCommand('copy');ta.remove();toast('已复制到剪贴板')}
+  ok=document.execCommand('copy');ta.remove()}
+ toast(ok?'已复制到剪贴板 ✓':'复制失败，请长按文本手动复制');
+ if(btn&&ok){const o=btn.textContent;btn.textContent='已复制 ✓';btn.disabled=true;
+  setTimeout(()=>{btn.textContent=o;btn.disabled=false},2000)}
 }
-let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');
+let toastT;function toast(m){const t=$('toast'),d=$('dlg');(d&&d.open?d:document.body).appendChild(t);t.textContent=m;t.classList.add('show');
  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
 </script>
 </body>
