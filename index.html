@@ -60,7 +60,7 @@ h1 .glow{background-image:radial-gradient(80.17% 109.2% at 44.373% 35.1526%,rgb(
 @media(min-width:640px){.media{margin-bottom:12px}}
 .media img,.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .media video{opacity:0;transition:opacity .3s}
-.media video.playing{opacity:1}
+.media video.playing,#dv{opacity:1}
 @media(hover:hover){.media img,.media video{transition:transform .8s cubic-bezier(.2,.7,.2,1),opacity .3s}.card:hover .media img,.card:hover .media video{transform:scale(1.03)}}
 .badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.65);border-radius:999px;padding:4px 11px;font-size:12px;color:#e7e5e4;z-index:2}
 .dl{position:absolute;top:8px;right:8px;z-index:2;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;min-height:44px;padding:0 15px;font-size:13px}
@@ -275,6 +275,7 @@ async function openDetail(i){
   <p class="sub2">${GL[i.grp]} · ${esc(i.cat)}${i.likes?` · ♥ ${i.likes}`:''}</p>
   <div class="actions" id="acts"></div><div id="pbody"></div></div>`;
  const dlg=$('dlg');if(!dlg.open)dlg.showModal();
+ const dv=$('dv');if(dv){dv.muted=true;dv.play().catch(()=>{})}
  $('x').onclick=()=>dlg.close();
  dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
  dlg.onclose=()=>{const v=$('dv');if(v){v.pause();v.removeAttribute('src');v.load()}};
