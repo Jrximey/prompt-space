@@ -128,7 +128,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const saveData=!!(navigator.connection&&navigator.connection.saveData);
 const autoPlay=!reduced&&!saveData;
 /* 手机同时播放≤3，桌面≤4 */
-const MAXPLAY=matchMedia('(max-width:760px)').matches?3:4;
+const MAXPLAY=99;/* 屏幕上显示的都播放 */
 let items=[],byId=new Map(),state={grp:'all',cat:'',q:'',sort:'hot',only:false,shown:PAGE},filtered=[];
 let firstRender=true,catCounts=new Map(),grpCounts={};
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -185,7 +185,7 @@ const playing=new Set(),pending=new Map();
 let scrolling=false,scrollT=0;
 addEventListener('scroll',()=>{
  scrolling=true;clearTimeout(scrollT);
- scrollT=setTimeout(()=>{scrolling=false;pending.forEach((v,el)=>schedule(el));pending.clear()},180);
+ scrollT=setTimeout(()=>{scrolling=false;pending.forEach((v,el)=>schedule(el));pending.clear()},80);
 },{passive:true});
 function schedule(media){
  const v=media.querySelector('video');if(!v)return;
@@ -196,7 +196,7 @@ function schedule(media){
   if(!v.isConnected||playing.size>=MAXPLAY)return;
   if(!v.getAttribute('src'))v.src=v.dataset.src;
   v.play().then(()=>{playing.add(v);v.classList.add('playing')}).catch(()=>{});
- },150);
+ },60);
 }
 function stopPlay(v){clearTimeout(v._t);v.pause();playing.delete(v);v.classList.remove('playing')}
 const nearIO=new IntersectionObserver(es=>{for(const en of es){
